@@ -2,31 +2,69 @@ name: Release
 
 # Publishes to npm via OIDC trusted publishing when a version tag is pushed:
 #   npm version patch && git push --follow-tags
-# Requires the trusted publisher config on npmjs.com to reference this file.
+# The trusted publisher config on npmjs.com references this filename.
+# Renaming this file breaks publishing.
 
 on:
   push:
     tags:
       - 'v*'
 
+permissions:
+  contents: read
+
 jobs:
-  publish:
+  # Installs dependencies and runs checks. Deliberately has no id-token, so a
+  # malicious install script here cannot reach a publish credential.
+  verify:
     runs-on: ubuntu-latest
+    steps:
+      - uses: step-security/harden-runner@b09bb98e06d4d774595224525879c09bc6e98c40 # v2.20.1
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false # keep GITHUB_TOKEN out of .git/config
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: npm run typecheck
+
+  publish:
+    needs: [verify]
+    runs-on: ubuntu-latest
+    # Pauses for manual approval before anything reaches the registry, whatever
+    # pushed the tag. Restricted to v* tags.
+    environment: npm-publish
     permissions:
       contents: read
       id-token: write # mint the OIDC token npm exchanges for publish rights
     steps:
-      - uses: actions/checkout@v4
+      - uses: step-security/harden-runner@b09bb98e06d4d774595224525879c09bc6e98c40 # v2.20.1
+        with:
+          egress-policy: block
+          allowed-endpoints: |
+            registry.npmjs.org:443
+            github.com:443
+            api.github.com:443
+            objects.githubusercontent.com:443
+            nodejs.org:443
 
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false # keep GITHUB_TOKEN out of .git/config
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
+          package-manager-cache: false # no cache to poison
 
-      # Trusted publishing needs npm >= 11.5.1
-      - run: npm install -g npm@latest
-
-      - run: npm ci
-      - run: npm test
-      - run: npm run typecheck
-      - run: npm publish
+      # No build and no npm ci: every published path is tracked in git, so no
+      # third-party code runs in the job holding the token.
+      - run: npm publish --ignore-scripts
