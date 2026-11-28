@@ -71,6 +71,13 @@ export const warnAboutProps = (
     if (typeof image !== 'string' && isPresent(image?.url) && !isPresent(image.alt)) {
       warnings.push(`og:image "${image.url}" has no \`alt\``);
     }
+
+    // Facebook, X and LinkedIn do not render SVG card images at all.
+    const url = mediaUrl(image);
+    const type = typeof image === 'string' ? undefined : image?.type;
+    if (isPresent(url) && (type === 'image/svg+xml' || /\.svg$/i.test(url.split(/[?#]/, 1)[0]))) {
+      warnings.push(`og:image "${url}" is an SVG — social platforms will not render it; use PNG, JPEG or WebP`);
+    }
   }
 
   if (props.articleJsonLd) {
@@ -85,10 +92,24 @@ export const warnAboutProps = (
       warnings.push(
         '`articleJsonLd` skipped: `jsonLd` already contains an Article/Posting node, which wins'
       );
-    } else if (headline.length > HEADLINE_LIMIT) {
-      warnings.push(
-        `headline is ${headline.length} characters — Google truncates displayed headlines around ${HEADLINE_LIMIT}`
-      );
+    } else {
+      if (headline.length > HEADLINE_LIMIT) {
+        warnings.push(
+          `headline is ${headline.length} characters — Google truncates displayed headlines around ${HEADLINE_LIMIT}`
+        );
+      }
+
+      // OG wants profile URLs in `article:author`, which derive to Person nodes
+      // with a `url` but no `name` — and `name` is the field Google reads.
+      const overridesAuthor =
+        typeof props.articleJsonLd === 'object' && 'author' in props.articleJsonLd;
+      const urlAuthors = (article.authors ?? []).filter((author) => /^https?:\/\//i.test(author.trim()));
+      if (!overridesAuthor && urlAuthors.length > 0) {
+        warnings.push(
+          `article author(s) [${urlAuthors.join(', ')}] are URLs, so the derived Article JSON-LD has Person nodes ` +
+            'with no `name` — Google expects one. Pass `articleJsonLd={{ author: { \'@type\': \'Person\', name, url } }}`.'
+        );
+      }
     }
   }
 

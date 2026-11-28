@@ -58,6 +58,20 @@ describe('image warnings', () => {
   });
 });
 
+describe('svg image warnings', () => {
+  test('warns about an SVG og:image, by extension or by explicit type', () => {
+    expect(warnAboutProps({ ...full, image: '/og.svg?v=2' }, SITE).some((w) => w.includes('SVG'))).toBe(true);
+    expect(
+      warnAboutProps({ ...full, openGraph: { images: [{ url: '/og', alt: 'x', type: 'image/svg+xml' }] } }, SITE)
+        .some((w) => w.includes('SVG'))
+    ).toBe(true);
+  });
+
+  test('raster images are fine', () => {
+    expect(warnAboutProps({ ...full, image: '/og.png' }, SITE)).toEqual([]);
+  });
+});
+
 describe('articleJsonLd warnings', () => {
   const article = { publishedTime: '2026-07-13' };
 
@@ -83,6 +97,25 @@ describe('articleJsonLd warnings', () => {
       SITE
     );
     expect(warnings.some((warning) => warning.includes('truncates'))).toBe(true);
+  });
+
+  test('warns when URL-only authors would derive Person nodes with no name', () => {
+    const props = { ...full, article: { ...article, authors: ['https://x.com/me'] }, articleJsonLd: true };
+    expect(warnAboutProps(props, SITE).some((w) => w.includes('no `name`'))).toBe(true);
+  });
+
+  test('no author warning for name authors, or when overrides supply the author', () => {
+    expect(warnAboutProps({ ...full, article: { ...article, authors: ['Travis Rodgers'] }, articleJsonLd: true }, SITE)).toEqual([]);
+    expect(
+      warnAboutProps(
+        {
+          ...full,
+          article: { ...article, authors: ['https://x.com/me'] },
+          articleJsonLd: { author: { '@type': 'Person', name: 'Travis Rodgers', url: 'https://x.com/me' } },
+        },
+        SITE
+      )
+    ).toEqual([]);
   });
 
   test('a well-formed derivation warns about nothing', () => {

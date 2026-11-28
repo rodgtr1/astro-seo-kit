@@ -26,6 +26,17 @@ describe('title', () => {
     expect(tags[0]).toEqual({ tag: 'title', text: 'About | Travis Media' });
   });
 
+  test('$ patterns in the title are taken literally, not as replace() substitutions', () => {
+    expect(buildTags({ title: "Save $' today", titleTemplate: '%s | Shop' })[0]).toEqual({
+      tag: 'title',
+      text: "Save $' today | Shop",
+    });
+    expect(buildTags({ title: 'A $& B $$ C', titleTemplate: '%s | Shop' })[0]).toEqual({
+      tag: 'title',
+      text: 'A $& B $$ C | Shop',
+    });
+  });
+
   test('an empty titleTemplate means "no template"', () => {
     // travis.media's config sets `template: ''`. The incumbent treated the empty
     // string as falsy and skipped templating; sites depend on that.

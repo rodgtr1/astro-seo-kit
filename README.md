@@ -250,7 +250,7 @@ There is no `keywords` prop. Google is explicit that it ignores the keywords met
 
 ## Dev-time warnings
 
-In `astro dev` only, the component warns about the mistakes you otherwise discover weeks later in a bad Slack unfurl: a missing title, description or canonical; an `og:image` with no `alt`; and a relative URL it could not absolutize because `site` is unset. These never affect output and are stripped from production builds.
+In `astro dev` only, the component warns about the mistakes you otherwise discover weeks later in a bad Slack unfurl: a missing title, description or canonical; an `og:image` with no `alt`, or one that is an SVG (social platforms will not render it); article authors given only as URLs, which leave the derived JSON-LD Person with no `name`; and a relative URL it could not absolutize because `site` is unset. These never affect output and are stripped from production builds.
 
 ## Migrating from `@astrolib/seo`
 
@@ -307,7 +307,7 @@ Prop mapping:
 npm test
 ```
 
-88 tests via [Astro's Container API](https://docs.astro.build/en/reference/container-reference/) under vitest — asserting on real rendered HTML, not on a string built by the test itself. Coverage: title templating, robots serialization, canonical resolution, `og:url` fallback, OG media, article metadata, Twitter aliases, derived Article JSON-LD, dev-time warnings, escaping, `<script>` breakout resistance, and a golden test pinning the exact tag sequence `@astrolib/seo` produced.
+93 tests via [Astro's Container API](https://docs.astro.build/en/reference/container-reference/) under vitest — asserting on real rendered HTML, not on a string built by the test itself. Coverage: title templating, robots serialization, canonical resolution, `og:url` fallback, OG media, article metadata, Twitter aliases, derived Article JSON-LD, dev-time warnings, escaping, `<script>` breakout resistance, and a golden test pinning the exact tag sequence `@astrolib/seo` produced.
 
 ## License
 

@@ -66,7 +66,9 @@ export const buildTags = (config: SEOProps): SeoTag[] => {
     // and relied on by sites that set `template: ''` in config.
     const text =
       isPresent(config.title) && isPresent(config.titleTemplate)
-        ? config.titleTemplate.replace('%s', config.title)
+        ? // A function replacer, so `$&`, `$'` etc. in the title are taken
+          // literally instead of as String.replace substitution patterns.
+          config.titleTemplate.replace('%s', () => config.title as string)
         : rawTitle;
     tags.push({ tag: 'title', text });
   }
